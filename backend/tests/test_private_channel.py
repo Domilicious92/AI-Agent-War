@@ -2,6 +2,8 @@
 
 import os
 import socket
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -74,3 +76,47 @@ def test_missing_acknowledgment_times_out_and_revokes():
             token = stream.readline(129).strip().decode("ascii")
         assert bootstrap.exchange(token) is None
         assert sender.gettimeout() is None
+
+
+@pytest.mark.parametrize("correct_pid", [True, False])
+def test_connected_child_process_identity(tmp_path, correct_pid):
+    """Verify kernel credentials for a separately connected child, not a socketpair."""
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    socket_path = str(tmp_path / "handoff.sock")
+    child_code = """
+import socket
+import sys
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
+    channel.settimeout(5)
+    channel.connect(sys.argv[1])
+    with channel.makefile("rb") as stream:
+        token = stream.readline(129)
+        if token:
+            channel.sendall(b"\\x06")
+"""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(socket_path)
+        listener.listen(1)
+        listener.settimeout(5)
+        with subprocess.Popen([sys.executable, "-c", child_code, socket_path]) as child:
+            try:
+                sender, _ = listener.accept()
+                with sender:
+                    expected_pid = child.pid if correct_pid else os.getpid()
+                    if correct_pid:
+                        deliver_over_local_socket(
+                            bootstrap, sender, expected_pid=expected_pid,
+                            expected_uid=os.getuid(),
+                        )
+                    else:
+                        with pytest.raises(PermissionError, match="Unexpected local peer"):
+                            deliver_over_local_socket(
+                                bootstrap, sender, expected_pid=expected_pid,
+                                expected_uid=os.getuid(),
+                            )
+                assert child.wait(timeout=5) == 0
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=5)
