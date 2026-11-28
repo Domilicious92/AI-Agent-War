@@ -33,7 +33,7 @@ def test_acknowledgment_controls_activation(acknowledgment):
                 return token
 
         future = executor.submit(receive)
-        arguments = dict(expected_pid=os.getpid(), expected_uid=os.getuid())
+        arguments = {"expected_pid": os.getpid(), "expected_uid": os.getuid()}
         if acknowledgment == b"\x06":
             deliver_over_local_socket(bootstrap, sender, **arguments)
             assert bootstrap.exchange(future.result(timeout=3)) is not None
