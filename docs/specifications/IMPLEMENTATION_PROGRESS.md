@@ -1,6 +1,6 @@
 # AI-Agent-War implementation progress
 
-**Updated:** 2026-11-28  
+**Updated:** 2026-11-29  
 **Current phase:** P0 — foundation  
 **Working branch:** `feature/p0-project-foundation`
 
@@ -164,3 +164,11 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Review: existing callback callers remain compatible; socket protocol changes require recipients to wait for readiness. No HTTP routes or dependencies added. Readiness is not a guarantee against concurrent replacement, expiry or consumption; revocation cannot undo an already issued session. Trusted recipient must not exchange before readiness. Full launcher lifecycle and browser integration remain open.
 - Verification: baseline CI successful; new code and tests committed, no local execution or independent model review. New code head workflow query: [{"id":46193517208,"status":"in_progress","conclusion":null}]. Do not accept section before fresh CI.
 - Next: verify CI, add socket-level readiness failure/expiry tests and recipient lifecycle, then HTTP host/origin/session/CSRF integration and SQLite migration strategy. P0 remains in progress. No extensions installed or activated, secrets used, merge or deployment.
+
+## Iteration: socket readiness negative tests (2026-11-29)
+- P0, local authentication foundation (specification sections 8 and 11). Re-read v0.1.0, progress, private transport, launcher handoff, bootstrap, application and dependency manifest. Branch search returned main and feature/p0-project-foundation; PR #1 open/draft/unmerged.
+- Baseline head 490ceefbd52330b0f438fe612bc94d0a1ddcd8f2: Backend CI run 46193533381 completed successfully.
+- Added two socket-level regression tests in backend/tests/test_private_channel.py: deterministic expiry before ACK must prevent READY and exchange; peer read shutdown before ACK must cause READY write failure and revoke the token. Commit c584e0eaf20ec4bad59020de0ba3326cd0317ba0.
+- Review: tests exercise existing Linux transport and bootstrap interfaces; no production code, dependencies, HTTP routes or permissions changed. Fake clock avoids timing-based expiry assumptions; Linux shutdown behavior requires CI confirmation. Existing limitations regarding concurrent replacement and already issued sessions remain.
+- Verification: no local execution; new commit workflow query: []. Do not claim new tests pass without successful CI.
+- Next: verify new CI, then implement trusted recipient/launcher lifecycle and HTTP security integration; SQLite migration strategy remains open. P0 not accepted. Provider keys, isolated runner and human security acceptance remain outstanding. No extensions installed or activated, secrets used, merge or deployment.
