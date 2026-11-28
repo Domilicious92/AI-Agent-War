@@ -30,6 +30,8 @@ def test_acknowledgment_controls_activation(acknowledgment):
                 assert bootstrap.exchange(token) is None
                 if acknowledgment:
                     receiver.sendall(acknowledgment)
+                    if acknowledgment == b"\x06":
+                        assert stream.read(1) == b"\x01"
                 else:
                     receiver.shutdown(socket.SHUT_WR)
                 return token
@@ -94,6 +96,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         token = stream.readline(129)
         if token:
             channel.sendall(b"\\x06")
+            assert stream.read(1) == b"\\x01"
 """
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
         listener.bind(socket_path)
