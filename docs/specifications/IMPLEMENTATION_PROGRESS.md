@@ -149,3 +149,10 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Review: no new dependencies, routes or extension permissions. Trusted launcher must independently establish expected peer identity and exclusively own a fresh connected socket; peer credentials identify the connection creator, not subsequent descriptor holders. Inherited or transferred descriptors are not supported as proof of child identity. Acknowledgment precedes activation; recipient still needs readiness/retry coordination. Browser integration and non-Linux transport are not implemented. No claim of full private-channel acceptance.
 - Verification: baseline CI green. New test commit workflow query: []. No local execution or independent model review performed; fresh CI required.
 - Next: verify CI, add separate-process identity and descriptor ownership tests, define recipient readiness and launcher lifecycle, then HTTP host/origin/session/CSRF integration and SQLite migrations. P0 remains in progress. No secrets, extensions, merge or deployment.
+
+## Iteration: private channel CI repair (2026-11-28)
+- Re-read specification v0.1.0, progress, branch/PR inventory and private channel, launcher and regression tests. PR #1 remains open/draft.
+- Baseline CI run 46151483476, job 140998875365: dependency installation succeeded; Ruff C408 at tests/test_private_channel.py:36 failed; pytest skipped.
+- Replaced the unnecessary dict constructor with an equivalent literal in commit 2d67328b5cead2858a1641b63154f05f8b38ace5. No production code, interface, dependency or security policy changed.
+- Verification: GitHub confirmed the fix commit; fresh successful lint and pytest evidence not yet established. No local tests or independent model review claimed. P0 remains in progress.
+- Next: verify fresh CI before separate-process peer identity tests and recipient readiness coordination; HTTP integration and SQLite migration strategy remain open. No extensions activated, secrets used, merge or deployment.
