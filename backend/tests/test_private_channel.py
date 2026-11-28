@@ -123,3 +123,54 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
                 if child.poll() is None:
                     child.kill()
                     child.wait(timeout=5)
+
+
+def test_expired_challenge_never_signals_ready():
+    """Expire the pending token deterministically before acknowledging it."""
+    current_time = [0.0]
+    bootstrap = LocalBootstrap(
+        SessionStore(), "owner", lifetime_seconds=1, clock=lambda: current_time[0]
+    )
+    sender, receiver = socket.socketpair()
+    with sender, receiver, ThreadPoolExecutor(max_workers=1) as executor:
+        receiver.settimeout(2)
+
+        def receive():
+            with receiver.makefile("rb") as stream:
+                token = stream.readline(129).strip().decode("ascii")
+                current_time[0] = 1.0
+                receiver.sendall(b"\x06")
+                return token
+
+        future = executor.submit(receive)
+        with pytest.raises(RuntimeError, match="Private bootstrap delivery failed"):
+            deliver_over_local_socket(
+                bootstrap, sender, expected_pid=os.getpid(), expected_uid=os.getuid()
+            )
+        assert bootstrap.exchange(future.result(timeout=3)) is None
+        receiver.setblocking(False)
+        with pytest.raises(BlockingIOError):
+            receiver.recv(1)
+
+
+def test_ready_write_failure_revokes_challenge():
+    """A peer that shuts down its read side cannot receive readiness."""
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    sender, receiver = socket.socketpair()
+    with sender, receiver, ThreadPoolExecutor(max_workers=1) as executor:
+        receiver.settimeout(2)
+
+        def receive():
+            with receiver.makefile("rb") as stream:
+                token = stream.readline(129).strip().decode("ascii")
+                receiver.shutdown(socket.SHUT_RD)
+                receiver.sendall(b"\x06")
+                return token
+
+        future = executor.submit(receive)
+        with pytest.raises(RuntimeError, match="Private bootstrap delivery failed"):
+            deliver_over_local_socket(
+                bootstrap, sender, expected_pid=os.getpid(), expected_uid=os.getuid()
+            )
+        assert bootstrap.exchange(future.result(timeout=3)) is None
+        assert sender.gettimeout() is None
