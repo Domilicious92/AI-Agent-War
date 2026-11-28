@@ -8,6 +8,8 @@ from app.local_bootstrap import LocalBootstrap
 def deliver_bootstrap_challenge(
     bootstrap: LocalBootstrap,
     private_delivery: Callable[[str], None],
+    *,
+    notify_ready: Callable[[], None] | None = None,
 ) -> None:
     """Deliver a challenge without returning it or writing it to logs.
 
@@ -22,7 +24,13 @@ def deliver_bootstrap_challenge(
         bootstrap.invalidate_token(token)
     else:
         if bootstrap.activate(token):
-            return
+            try:
+                if notify_ready is not None:
+                    notify_ready()
+            except Exception:  # noqa: BLE001 - failed readiness must revoke the challenge.
+                bootstrap.invalidate_token(token)
+            else:
+                return
         bootstrap.invalidate_token(token)
     # Raise outside the handler to avoid retaining the transport exception as context.
     raise RuntimeError("Private bootstrap delivery failed")
