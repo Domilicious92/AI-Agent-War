@@ -112,3 +112,25 @@ def test_stale_success_cannot_activate_or_revoke_newer_pending_token():
     assert bootstrap.exchange(newer_tokens[0]) is None
     assert bootstrap.activate(newer_tokens[0])
     assert bootstrap.exchange(newer_tokens[0]) is not None
+
+
+def test_ready_notification_follows_activation():
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    delivered = []
+
+    def notify_ready():
+        assert bootstrap.exchange(delivered[0]) is not None
+
+    deliver_bootstrap_challenge(bootstrap, delivered.append, notify_ready=notify_ready)
+
+
+def test_failed_ready_notification_revokes_unconsumed_token():
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    delivered = []
+
+    def notify_ready():
+        raise OSError("channel closed")
+
+    with pytest.raises(RuntimeError, match="Private bootstrap delivery failed"):
+        deliver_bootstrap_challenge(bootstrap, delivered.append, notify_ready=notify_ready)
+    assert bootstrap.exchange(delivered[0]) is None
