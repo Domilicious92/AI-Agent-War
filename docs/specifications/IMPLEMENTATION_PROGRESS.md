@@ -1,6 +1,6 @@
 # AI-Agent-War implementation progress
 
-**Updated:** 2026-11-25  
+**Updated:** 2026-11-28  
 **Current phase:** P0 — foundation  
 **Working branch:** `feature/p0-project-foundation`
 
@@ -141,3 +141,11 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Review: no new routes or dependencies; session interface unchanged. Pending challenges cannot be exchanged; stale activation cannot activate or revoke a replacement. Transport must coordinate recipient retry/readiness after activation; callback success is not proof of authenticated delivery. Direct issue remains trusted-only. Actual private transport, secure logging, HTTP integration and SQLite migrations remain open.
 - Verification: baseline CI green; new tests authored, no local execution. New test commit workflow status at query: []. P0 remains in progress pending fresh CI and security acceptance.
 - Next: verify new CI and inspect activation/cancellation edge cases; design authenticated local transport and HTTP host/origin/session/CSRF integration. No extension installation or execution, secrets, merge or deployment.
+
+## Iteration: Linux authenticated local socket transport (2026-11-28)
+- Baseline PR #1 open/draft, head b7ef1e5f0c9c2e387f61c3f2e4dd17624c620230; Backend CI run 45707826814 completed successfully. Re-read specification, progress, branch/PR inventory, launcher, bootstrap, tests, dependencies and application.
+- Added Linux AF_UNIX stream transport with kernel SO_PEERCRED PID/UID comparison, bounded send/acknowledgment deadline, staged activation and scoped revocation via existing launcher adapter (04a69e593569872980fbb373af96288e2ef2facf).
+- Added five test cases covering positive acknowledgment, negative acknowledgment, EOF, wrong UID and timeout (c182f9b3ea1c17661ded08bd0f773341c12e0330).
+- Review: no new dependencies, routes or extension permissions. Trusted launcher must independently establish expected peer identity and exclusively own a fresh connected socket; peer credentials identify the connection creator, not subsequent descriptor holders. Inherited or transferred descriptors are not supported as proof of child identity. Acknowledgment precedes activation; recipient still needs readiness/retry coordination. Browser integration and non-Linux transport are not implemented. No claim of full private-channel acceptance.
+- Verification: baseline CI green. New test commit workflow query: []. No local execution or independent model review performed; fresh CI required.
+- Next: verify CI, add separate-process identity and descriptor ownership tests, define recipient readiness and launcher lifecycle, then HTTP host/origin/session/CSRF integration and SQLite migrations. P0 remains in progress. No secrets, extensions, merge or deployment.
