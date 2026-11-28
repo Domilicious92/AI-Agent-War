@@ -56,7 +56,12 @@ def deliver_over_local_socket(
             raise ValueError("Private channel acknowledgment missing")
         remaining()
 
+    def notify_ready() -> None:
+        # The recipient must wait for this byte before attempting exchange.
+        channel.settimeout(remaining())
+        channel.sendall(b"\x01")
+
     try:
-        deliver_bootstrap_challenge(bootstrap, deliver)
+        deliver_bootstrap_challenge(bootstrap, deliver, notify_ready=notify_ready)
     finally:
         channel.settimeout(previous_timeout)
