@@ -218,11 +218,10 @@ def test_receiver_requires_ready(ready):
 
 def test_receiver_rejects_wrong_identity():
     sender, receiver = socket.socketpair()
-    with sender, receiver:
-        with pytest.raises(PermissionError, match="Unexpected local peer"):
-            receive_over_local_socket(
-                receiver, expected_pid=os.getpid(), expected_uid=os.getuid() + 1
-            )
+    with sender, receiver, pytest.raises(PermissionError, match="Unexpected local peer"):
+        receive_over_local_socket(
+            receiver, expected_pid=os.getpid(), expected_uid=os.getuid() + 1
+        )
 
 
 def test_receiver_timeout_restores_configuration():
