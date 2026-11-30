@@ -234,3 +234,56 @@ def test_receiver_timeout_restores_configuration():
                 timeout_seconds=0.05,
             )
         assert receiver.gettimeout() == 1
+
+
+@pytest.mark.parametrize("correct_parent", [True, False])
+def test_receiver_authenticates_separate_launcher_process(tmp_path, correct_parent):
+    """Exercise the actual receiver against kernel credentials of its launcher."""
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    socket_path = str(tmp_path / "receiver.sock")
+    child_code = """
+import os
+import socket
+import sys
+
+from app.private_channel import receive_over_local_socket
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
+    channel.settimeout(5)
+    channel.connect(sys.argv[1])
+    try:
+        token = receive_over_local_socket(
+            channel, expected_pid=int(sys.argv[2]), expected_uid=os.getuid()
+        )
+    except PermissionError:
+        assert sys.argv[3] == "reject"
+    else:
+        assert sys.argv[3] == "accept"
+        assert len(token) == 43
+"""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        listener.bind(socket_path)
+        listener.listen(1)
+        listener.settimeout(5)
+        expected_parent = os.getpid() if correct_parent else 1
+        mode = "accept" if correct_parent else "reject"
+        arguments = [sys.executable, "-c", child_code, socket_path, str(expected_parent), mode]
+        with subprocess.Popen(arguments) as child:
+            try:
+                sender, _ = listener.accept()
+                with sender:
+                    if correct_parent:
+                        deliver_over_local_socket(
+                            bootstrap, sender, expected_pid=child.pid,
+                            expected_uid=os.getuid(),
+                        )
+                    else:
+                        # The child must reject the launcher before reading any token.
+                        assert child.wait(timeout=5) == 0
+                        sender.settimeout(1)
+                        assert sender.recv(1) == b""
+                assert child.wait(timeout=5) == 0
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=5)
