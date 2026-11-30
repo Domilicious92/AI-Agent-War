@@ -1,6 +1,6 @@
 # AI-Agent-War implementation progress
 
-**Updated:** 2026-11-29  
+**Updated:** 2026-11-30  
 **Current phase:** P0 — foundation  
 **Working branch:** `feature/p0-project-foundation`
 
@@ -172,3 +172,12 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Review: tests exercise existing Linux transport and bootstrap interfaces; no production code, dependencies, HTTP routes or permissions changed. Fake clock avoids timing-based expiry assumptions; Linux shutdown behavior requires CI confirmation. Existing limitations regarding concurrent replacement and already issued sessions remain.
 - Verification: no local execution; new commit workflow query: []. Do not claim new tests pass without successful CI.
 - Next: verify new CI, then implement trusted recipient/launcher lifecycle and HTTP security integration; SQLite migration strategy remains open. P0 not accepted. Provider keys, isolated runner and human security acceptance remain outstanding. No extensions installed or activated, secrets used, merge or deployment.
+
+
+## Iteration: authenticated private channel receiver (2026-11-30)
+- Re-read specification v0.1.0, progress, branch inventory, PR #1 metadata, sender, launcher, bootstrap, tests and dependencies. Baseline b4d74faa81007ce57b90bc02d263acac1d5ad2bb: Actions run 46203388935 completed successfully. PR remains open/draft.
+- Added Linux receiver with independently supplied peer PID/UID, fixed 44-byte frame, URL-safe token syntax, absolute deadline, ACK only after validation, mandatory READY before returning token and timeout restoration. Commit 4ec8ae67159b8d8ba60b001c994c82b416e12cd4.
+- Added eight regression cases covering round trip, malformed/truncated frames, missing/invalid READY, wrong UID and timeout restoration. Commit 0b798eb4a5fa70d39956b42ae32adeb776a54683.
+- Review: sender wire format and bootstrap token length match; existing interfaces unchanged. No dependencies, HTTP routes or extension permissions added. Receiver requires trusted exclusive socket ownership; peer credentials do not establish identity of subsequent descriptor holders. Token syntax is not proof of validity; exchange remains server-authorized. Caller must close failed channels and never log credentials. Separate-process receiver integration and browser lifecycle remain open.
+- Verification: baseline CI green; new tests authored, not locally executed. New test commit workflow query: []. No independent model review or new successful test claim. P0 remains in progress.
+- Next: verify fresh CI and fix failures; add separate-process receiver integration and launcher lifecycle, HTTP security integration and SQLite migration strategy. Provider keys, isolated runner and human security acceptance remain outstanding. No extensions installed or activated, secrets used, merge or deployment.
