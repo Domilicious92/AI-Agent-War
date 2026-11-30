@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from app.local_bootstrap import LocalBootstrap
-from app.private_channel import deliver_over_local_socket
+from app.private_channel import deliver_over_local_socket, receive_over_local_socket
 from app.sessions import SessionStore
 
 pytestmark = pytest.mark.skipif(
@@ -174,3 +174,64 @@ def test_ready_write_failure_revokes_challenge():
             )
         assert bootstrap.exchange(future.result(timeout=3)) is None
         assert sender.gettimeout() is None
+
+
+def test_authenticated_receiver_round_trip():
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    sender, receiver = socket.socketpair()
+    identity = {"expected_pid": os.getpid(), "expected_uid": os.getuid()}
+    with sender, receiver, ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(receive_over_local_socket, receiver, **identity)
+        deliver_over_local_socket(bootstrap, sender, **identity)
+        assert bootstrap.exchange(future.result(timeout=3)) is not None
+        assert receiver.gettimeout() is None
+
+
+@pytest.mark.parametrize("frame", [b"A" * 44, b"!" * 43 + b"\n", b"A" * 12])
+def test_receiver_rejects_invalid_frame_without_ack(frame):
+    sender, receiver = socket.socketpair()
+    with sender, receiver:
+        sender.sendall(frame)
+        sender.shutdown(socket.SHUT_WR)
+        with pytest.raises(ValueError, match="private channel frame"):
+            receive_over_local_socket(
+                receiver, expected_pid=os.getpid(), expected_uid=os.getuid()
+            )
+        sender.setblocking(False)
+        with pytest.raises(BlockingIOError):
+            sender.recv(1)
+        assert receiver.gettimeout() is None
+
+
+@pytest.mark.parametrize("ready", [b"", b"\x15"])
+def test_receiver_requires_ready(ready):
+    sender, receiver = socket.socketpair()
+    with sender, receiver:
+        sender.sendall(b"A" * 43 + b"\n" + ready)
+        sender.shutdown(socket.SHUT_WR)
+        with pytest.raises(ValueError, match="readiness missing"):
+            receive_over_local_socket(
+                receiver, expected_pid=os.getpid(), expected_uid=os.getuid()
+            )
+        assert sender.recv(1) == b"\x06"
+
+
+def test_receiver_rejects_wrong_identity():
+    sender, receiver = socket.socketpair()
+    with sender, receiver:
+        with pytest.raises(PermissionError, match="Unexpected local peer"):
+            receive_over_local_socket(
+                receiver, expected_pid=os.getpid(), expected_uid=os.getuid() + 1
+            )
+
+
+def test_receiver_timeout_restores_configuration():
+    sender, receiver = socket.socketpair()
+    with sender, receiver:
+        receiver.settimeout(1)
+        with pytest.raises(TimeoutError):
+            receive_over_local_socket(
+                receiver, expected_pid=os.getpid(), expected_uid=os.getuid(),
+                timeout_seconds=0.05,
+            )
+        assert receiver.gettimeout() == 1
