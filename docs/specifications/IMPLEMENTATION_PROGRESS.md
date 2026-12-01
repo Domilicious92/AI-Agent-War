@@ -203,3 +203,10 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Review: unchanged public signature and bootstrap/session contracts; scoped invalidation preserves newer tokens. Cannot undo already issued sessions or guarantee cleanup on hard process termination. No new dependencies, routes or extension permissions. Independent model review not performed.
 - Verification: baseline CI green; new test commit workflow query: []. No local execution claimed. New section pending successful lint and pytest evidence.
 - Next: verify CI, fix failures, then trusted launcher lifecycle, HTTP security integration and SQLite migration strategy. P0 remains in progress; provider keys, isolated runner and human security acceptance remain outstanding. No extensions activated, secrets used, merge or deployment.
+
+## Iteration: interruption-safe handoff CI repair (2026-12-01)
+- Re-read specification v0.1.0, progress, launcher implementation and regression tests; branch inventory main and feature/p0-project-foundation; PR #1 open/draft/unmerged at 374013bd45762100322adf44f01c3da056303ca7.
+- Backend CI run 46729940760, job 142938206909: dependency installation passed; Ruff S110 rejected the empty exception handler in launcher_handoff.py; pytest skipped.
+- Commit 8d862cd9b272e36a50c3f944c1d850175dcd58dd explicitly records failure instead of silently passing. Transport exception details are deliberately not logged because they may contain credentials. Existing finally cleanup, generic error outside the exception handler, and interruption propagation remain unchanged. No global lint suppression, new dependencies, routes or permissions.
+- Verification: GitHub confirmed the repair commit. Workflow query at time of writing: []. No local execution or independent model review; require successful fresh lint and pytest before accepting the section.
+- Next: verify CI, then trusted launcher lifecycle, HTTP security integration and SQLite migration strategy. P0 remains in progress. Existing provider keys, isolated runner and human acceptance blockers remain. No extensions activated, secrets used, merge or deployment.
