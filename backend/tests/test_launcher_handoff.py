@@ -134,3 +134,35 @@ def test_failed_ready_notification_revokes_unconsumed_token():
     with pytest.raises(RuntimeError, match="Private bootstrap delivery failed"):
         deliver_bootstrap_challenge(bootstrap, delivered.append, notify_ready=notify_ready)
     assert bootstrap.exchange(delivered[0]) is None
+
+
+@pytest.mark.parametrize("interruption", [KeyboardInterrupt, SystemExit])
+@pytest.mark.parametrize("stage", ["delivery", "ready"])
+@pytest.mark.parametrize("reissue", [False, True])
+def test_interrupted_handoff_revokes_only_its_challenge(interruption, stage, reissue):
+    bootstrap = LocalBootstrap(SessionStore(), "owner")
+    delivered = []
+    newer_tokens = []
+
+    def interrupt():
+        if reissue:
+            newer_tokens.append(bootstrap.issue())
+        raise interruption()
+
+    def deliver(token):
+        delivered.append(token)
+        if stage == "delivery":
+            interrupt()
+
+    def notify_ready():
+        if stage == "ready":
+            interrupt()
+
+    with pytest.raises(interruption):
+        deliver_bootstrap_challenge(bootstrap, deliver, notify_ready=notify_ready)
+
+    assert bootstrap.exchange(delivered[0]) is None
+    if reissue:
+        assert bootstrap.exchange(newer_tokens[0]) is not None
+    else:
+        assert not bootstrap.activate(delivered[0])
