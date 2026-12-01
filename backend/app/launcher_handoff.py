@@ -17,20 +17,19 @@ def deliver_bootstrap_challenge(
     This adapter does not establish or verify the transport itself.
     """
     token = bootstrap.prepare()
+    completed = False
     try:
         private_delivery(token)
-    except Exception:  # noqa: BLE001 - transport failures must revoke the challenge.
-        # Invalidate even a partially delivered challenge on transport failure.
-        bootstrap.invalidate_token(token)
-    else:
         if bootstrap.activate(token):
-            try:
-                if notify_ready is not None:
-                    notify_ready()
-            except Exception:  # noqa: BLE001 - failed readiness must revoke the challenge.
-                bootstrap.invalidate_token(token)
-            else:
-                return
-        bootstrap.invalidate_token(token)
-    # Raise outside the handler to avoid retaining the transport exception as context.
-    raise RuntimeError("Private bootstrap delivery failed")
+            if notify_ready is not None:
+                notify_ready()
+            completed = True
+    except Exception:  # noqa: BLE001 - transport failures must revoke the challenge.
+        pass
+    finally:
+        # Also revoke on process interruption, without affecting a newer challenge.
+        if not completed:
+            bootstrap.invalidate_token(token)
+    if not completed:
+        # Raise outside the handler to avoid retaining the transport exception.
+        raise RuntimeError("Private bootstrap delivery failed")
