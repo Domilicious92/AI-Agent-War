@@ -25,7 +25,8 @@ def deliver_bootstrap_challenge(
                 notify_ready()
             completed = True
     except Exception:  # noqa: BLE001 - transport failures must revoke the challenge.
-        pass
+        # Do not log transport exceptions: their messages may contain the token.
+        completed = False
     finally:
         # Also revoke on process interruption, without affecting a newer challenge.
         if not completed:
