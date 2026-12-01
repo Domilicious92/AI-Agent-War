@@ -1,6 +1,6 @@
 # AI-Agent-War implementation progress
 
-**Updated:** 2026-11-30  
+**Updated:** 2026-12-01  
 **Current phase:** P0 — foundation  
 **Working branch:** `feature/p0-project-foundation`
 
@@ -195,3 +195,11 @@ No unreviewed extension installation/use; no secrets in Git; no unsupported succ
 - Commit `3817477ee6079b54beca1d51fa7196490244bbc8` adds two separate-process receiver cases: correct launcher PID and rejected incorrect launcher PID. GitHub Actions run [46488298248](https://github.com/Domilicious92/AI-Agent-War/actions/runs/46488298248) reports completed/success on that commit. No local execution claimed.
 - Review: tests use kernel peer credentials on connected Unix sockets, not inherited socketpairs; the negative case closes without token delivery. Production interfaces unchanged. This does not establish a trusted browser launcher, secure socket pathname lifecycle, or HTTP authentication. Independent model review remains outstanding.
 - Status: cross-process regression coverage verified by CI; P0 remains in progress. Next: implement trusted launcher lifecycle with bounded cleanup and independently established peer identity, then HTTP security integration and SQLite migration strategy. Provider keys, isolated runner and human security acceptance remain outstanding. No extensions activated, secrets used, merge or deployment.
+
+## Iteration: interruption-safe launcher handoff (2026-12-01)
+- Re-read specification v0.1.0, progress, branch inventory, draft PR #1, launcher, bootstrap and regression tests. Baseline head 983c0afb94bb5b8287d01512f14764a07cb5e9c8: Actions run 46500190700 completed successfully.
+- P0 local authentication foundation (sections 8 and 11): guaranteed token-specific cleanup in finally for incomplete delivery or readiness, including KeyboardInterrupt and SystemExit; ordinary exceptions retain generic RuntimeError behavior. Commit 126a08e219f733b420db714f3b1abe3d4f78b9f9.
+- Added eight parametrized regression cases covering both interruption types, both callback stages and concurrent replacement of the challenge. Commit b08bf7afcdaa7eca5ed087b88cf92051b14ce663.
+- Review: unchanged public signature and bootstrap/session contracts; scoped invalidation preserves newer tokens. Cannot undo already issued sessions or guarantee cleanup on hard process termination. No new dependencies, routes or extension permissions. Independent model review not performed.
+- Verification: baseline CI green; new test commit workflow query: []. No local execution claimed. New section pending successful lint and pytest evidence.
+- Next: verify CI, fix failures, then trusted launcher lifecycle, HTTP security integration and SQLite migration strategy. P0 remains in progress; provider keys, isolated runner and human security acceptance remain outstanding. No extensions activated, secrets used, merge or deployment.
